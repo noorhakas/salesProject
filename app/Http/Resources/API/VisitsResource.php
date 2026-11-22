@@ -31,6 +31,7 @@ class VisitsResource extends JsonResource
             'user' => new UserShortDetailResource($this->whenLoaded('user')),
             'combine_with_user' => new UserShortDetailResource($this->whenLoaded('doubleVisit')),
             'type' => ($this->type == 1) ? 'unplanned' : 'planned',
+            'is_urgent'=> $this->is_urgent,
             'plan_code' => optional($this->plan)->Uuid,
             'status' => $this->status,
             'statusAsString' => $statusData['name'],

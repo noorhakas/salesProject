@@ -12,8 +12,11 @@ class Visit extends Model implements HasNotificationData
 {
 	use SoftDeletes, ObservantTrait;
     protected $table = 'visits';
-	protected $fillable = ['plan_id','user_id','account_id','customer_id','type','status','visit_date','start_time','end_time','confirmed_by' ,'notes','user_location_lat','user_location_lng','actual_start_date','actual_end_date','combine_with'];
+	protected $fillable = ['plan_id','user_id','account_id','customer_id','type','is_urgent','status','visit_date','start_time','end_time','confirmed_by' ,'notes','user_location_lat','user_location_lng','actual_start_date','actual_end_date','combine_with'];
 
+    protected $casts = [
+        'is_urgent' =>  'boolean',
+    ];
 	public function account()
     {
         return $this->belongsTo(Account::class);

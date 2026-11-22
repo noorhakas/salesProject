@@ -32,6 +32,7 @@ class VisitDetailResource extends JsonResource
             'combine_with_user' => new UserShortDetailResource($this->whenLoaded('doubleVisit')),
             'combine_with' => $this->combine_with ?? 0,
             'type' => ($this->type == 1) ? 'unplanned' : 'planned',
+            'is_urgent'=> $this->is_urgent,
             'plan_code'       => optional($this->plan)->Uuid,
             'plan_status'     => optional($this->plan)->display_status,
             'status' => $this->status,
