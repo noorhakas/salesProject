@@ -1726,7 +1726,7 @@ class VisitRepository implements VisitInterface
                 'customer_id' => $customerId,
                 'type'        => 1,   // unplanned
                 'status'      => 0,   // pending
-                'is_urgent'   => $request->boolean('is_urgent'),
+                'is_urgent'   => $request->is_urgent,
                 'visit_date'  => $visitDate,
                 'start_time'  => Carbon::parse($request->start_time)->format('H:i:s'),
                 'end_time'    => Carbon::parse($request->end_time)->format('H:i:s'),
