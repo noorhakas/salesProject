@@ -48,4 +48,12 @@ return [
     'visit_request_msg' => 'يرغب :userName في مرافقتك لزيارة :doctorName في :dateTime.',
     'plan_not_pending' => 'يمكن حذف الخطط المعلقة فقط.',
 
+    // ar
+'new_assigned_visit'            => 'زيارة جديدة',
+'manager_assigned_visit'        => ':vName أضاف لك زيارة في :account بتاريخ :dateTime',
+'new_urgent_visit'              => 'زيارة عاجلة',
+'manager_assigned_urgent_visit' => ':vName أضاف لك زيارة عاجلة في :account بتاريخ :dateTime',
+
+
+
 ];

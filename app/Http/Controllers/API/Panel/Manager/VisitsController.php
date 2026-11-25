@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API\Panel\Manager;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Repository\Interfaces\VisitInterface;
+use App\Http\Requests\API\Manager\StoreManagerVisitRequest;
 
 class VisitsController extends Controller
 {
@@ -32,6 +33,16 @@ class VisitsController extends Controller
         $subordinateIds = $manager->getAllSubordinateIds();
 
         $response = $this->IVisit->showVisitForManager($id, $subordinateIds);
+
+        return $this->SendResponse($response);
+    }
+
+    public function store(StoreManagerVisitRequest $request)
+    {
+        $manager = $request->user();
+        $subordinateIds = $manager->getAllSubordinateIds();
+
+        $response = $this->IVisit->createVisitForSubordinate($request, $subordinateIds);
 
         return $this->SendResponse($response);
     }

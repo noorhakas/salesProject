@@ -42,7 +42,11 @@ return [
     'plan_not_pending' => 'Only pending plans can be deleted.',
 	
 
-	
+	// en
+'new_assigned_visit'            => 'New Visit',
+'manager_assigned_visit'        => ':vName added a visit for you at :account on :dateTime',
+'new_urgent_visit'              => 'Urgent Visit',
+'manager_assigned_urgent_visit' => ':vName added an urgent visit for you at :account on :dateTime',
 
 
 

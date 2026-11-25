@@ -54,9 +54,12 @@ class VisitRepository implements VisitInterface
             ->whereHas('user')
             ->join('accounts', 'accounts.id', '=', 'visits.account_id')
             ->leftJoin('customers', 'customers.id', '=', 'visits.customer_id')
-            ->with(['user:id,name','account:id,name',
-                 'customer' => function ($q) {
-                    $q->select('id','name','image','account_id','class_id')->with([
+            ->with([
+                'user:id,name',
+                'creator:id,name',
+                'account:id,name',
+                'customer' => function ($q) {
+                    $q->select('id', 'name', 'image', 'account_id', 'class_id')->with([
                         'account:id,name,lat,lng',
                         'class:id,name',
                     ]);
@@ -85,7 +88,7 @@ class VisitRepository implements VisitInterface
             $request
         )
         ->filter($request)
-        ->orderBy('visits.visit_date','desc')
+        ->orderBy('visits.visit_date', 'desc')
         ->orderBy('visits.start_time');
     }
 
@@ -135,6 +138,7 @@ class VisitRepository implements VisitInterface
             ->select('visits.*')
             ->with([
                 'user:id,name',
+                'creator:id,name',
                 'account:id,name',
                 'customer' => function ($q) {
                     $q->select(
@@ -150,7 +154,7 @@ class VisitRepository implements VisitInterface
                 },
             ])
             ->filter($request)
-            ->orderBy('visits.visit_date','desc')
+            ->orderBy('visits.visit_date', 'desc')
             ->orderBy('visits.start_time');
 
         $visits = $this->paginateOrAll(
@@ -182,11 +186,12 @@ class VisitRepository implements VisitInterface
         ->select('visits.*')
         ->with([
             'user:id,name',
+            'creator:id,name',
             'account:id,name',
             'customer:id,name,image',
         ])
         ->filter($request)
-        ->orderBy('visits.visit_date','desc')
+        ->orderBy('visits.visit_date', 'desc')
         ->orderBy('visits.start_time');
 
         $visits = $this->paginateOrAll(
@@ -381,6 +386,7 @@ class VisitRepository implements VisitInterface
     ): array {
         $visit->load([
             'user:id,name',
+            'creator:id,name',
             'doubleVisit:id,name',
             'account:id,name',
 
@@ -491,7 +497,7 @@ class VisitRepository implements VisitInterface
                 'type' => 1,
                 'combine_with' => $combineWith,
                 'start_time' => $startTime->format('H:i:s'),
-                 'end_time' => $endTime->format('H:i:s'),
+                'end_time' => $endTime->format('H:i:s'),
             ])
         );
 
@@ -582,69 +588,69 @@ class VisitRepository implements VisitInterface
     }
 
     /**
- * Update an already visited visit.
- *
- * Editable fields:
- * - notes
- * - combine_with
- * - items
- */
+     * Update an already visited visit.
+     *
+     * Editable fields:
+     * - notes
+     * - combine_with
+     * - items
+     */
     public function updateVisitedVisit($request)
-{
-    $visit = Visit::find($request->visit_id);
+    {
+        $visit = Visit::find($request->visit_id);
 
-    if (!$visit) {
-        return $this->failure('data_not_found');
+        if (!$visit) {
+            return $this->failure('data_not_found');
+        }
+
+        if ((int) $visit->user_id !== (int) auth()->id()) {
+            return $this->failure('unauthorized');
+        }
+
+        if ((int) $visit->status !== (int) VisitStatusEnum::Visited['id']) {
+            return $this->failure('visit_not_visited');
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $visit->update([
+                'notes' => $request->input('notes'),
+
+                'combine_with' => $this->resolveCombineWith(
+                    $request->input('combine_with')
+                ),
+            ]);
+
+            $this->replaceVisitDetails(
+                $visit,
+                $request->items ?? []
+            );
+
+            DB::commit();
+
+            $visit->refresh();
+
+            return $this->success(
+                $this->buildVisitDetailData($visit)
+            );
+
+        } catch (\Throwable $e) {
+
+            DB::rollBack();
+
+            Log::error(
+                'Visited visit update failed',
+                [
+                    'visit_id' => $request->input('visit_id'),
+                    'user_id' => auth()->id(),
+                    'exception' => $e->getMessage(),
+                ]
+            );
+
+            return $this->failure('server_error');
+        }
     }
-
-    if ((int) $visit->user_id !== (int) auth()->id()) {
-        return $this->failure('unauthorized');
-    }
-
-    if ((int) $visit->status !== (int) VisitStatusEnum::Visited['id']) {
-        return $this->failure('visit_not_visited');
-    }
-
-    try {
-        DB::beginTransaction();
-
-        $visit->update([
-            'notes' => $request->input('notes'),
-
-            'combine_with' => $this->resolveCombineWith(
-                $request->input('combine_with')
-            ),
-        ]);
-
-        $this->replaceVisitDetails(
-            $visit,
-            $request->items ?? []
-        );
-
-        DB::commit();
-
-        $visit->refresh();
-
-        return $this->success(
-            $this->buildVisitDetailData($visit)
-        );
-
-    } catch (\Throwable $e) {
-
-        DB::rollBack();
-
-        Log::error(
-            'Visited visit update failed',
-            [
-                'visit_id' => $request->input('visit_id'),
-                'user_id' => auth()->id(),
-                'exception' => $e->getMessage(),
-            ]
-        );
-
-        return $this->failure('server_error');
-    }
-}
 
     /*
     |--------------------------------------------------------------------------
@@ -858,7 +864,7 @@ class VisitRepository implements VisitInterface
             )
             ->where(
                 'visits.status',
-                VisitStatusEnum::Visited
+                VisitStatusEnum::Visited['id']
             )
             ->groupBy('users.id', 'users.name')
             ->orderByDesc('visit_count')
@@ -1551,7 +1557,7 @@ class VisitRepository implements VisitInterface
                 $wasAlreadyVisited =
                     (int) $visit->status
                     ===
-                    (int) VisitStatusEnum::Visited;
+                    (int) VisitStatusEnum::Visited['id'];
 
                 $doctorId = $this->resolveDoctorId(
                     $offlineVisit['doctor_id'] ?? null,
@@ -1596,7 +1602,12 @@ class VisitRepository implements VisitInterface
                         $offlineVisit['notes'] ?? null,
                 ];
 
-                if ((int) $visit->type === 1) {
+                // الزيارة المضافة من المدير بتحافظ على الموعد اللي حدده
+                $addedByManager =
+                    $visit->created_by !== null
+                    && (int) $visit->created_by !== (int) $visit->user_id;
+
+                if ((int) $visit->type === 1 && !$addedByManager) {
 
                     $data['visit_date'] =
                         $startTime->toDateString();
@@ -1659,6 +1670,109 @@ class VisitRepository implements VisitInterface
                 'server_error'
             );
         }
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Manager Creates Visit For Subordinate
+    |--------------------------------------------------------------------------
+    */
+
+    public function createVisitForSubordinate($request, array $subordinateIds)
+    {
+        $userId = (int) $request->sales_rep_id;
+
+        // المدير يضيف بس لمرؤوسينه
+        if (!in_array($userId, array_map('intval', $subordinateIds), true)) {
+            return $this->failure('unauthorized');
+        }
+
+        $rep = User::find($userId);
+
+        if (!$rep) {
+            return $this->failure('data_not_found');
+        }
+
+        $visitDate = Carbon::parse($request->visit_date)->toDateString();
+
+        // الخطة الحالية بتاعة المندوب (مش المدير)
+        $plan = $this->resolveCurrentPlanForUser($rep);
+
+        if (!$plan) {
+            return $this->failure(__('messages.no_active_plan'));
+        }
+
+        $customerId = $this->resolveDoctorId($request->customer_id, 0);
+
+        // منع تكرار نفس الزيارة
+        $exists = Visit::where('user_id', $rep->id)
+            ->where('account_id', $request->account_id)
+            ->where('customer_id', $customerId)
+            ->whereDate('visit_date', $visitDate)
+            ->exists();
+
+        if ($exists) {
+            return $this->failure('visit_already_exists');
+        }
+
+        try {
+            DB::beginTransaction();
+
+            $visit = Visit::create([
+                'plan_id'     => $plan->id,
+                'user_id'     => $rep->id,
+                'account_id'  => $request->account_id,
+                'customer_id' => $customerId,
+                'type'        => 1,   // unplanned
+                'status'      => 0,   // pending
+                'is_urgent'   => $request->boolean('is_urgent'),
+                'visit_date'  => $visitDate,
+                'start_time'  => Carbon::parse($request->start_time)->format('H:i:s'),
+                'end_time'    => Carbon::parse($request->end_time)->format('H:i:s'),
+                'notes'       => $request->notes,
+                'created_by'  => auth()->id(),
+            ]);
+
+            DB::commit();
+
+        } catch (\Throwable $e) {
+
+            DB::rollBack();
+
+            Log::error('Manager visit creation failed', [
+                'manager_id' => auth()->id(),
+                'user_id'    => $userId,
+                'exception'  => $e->getMessage(),
+            ]);
+
+            return $this->failure('server_error');
+        }
+
+        // الإشعار بعد الـ commit، وفشله ما يبوّظش إنشاء الزيارة
+        try {
+            $this->notifications->sendVisitAssignedByManager($visit, auth()->user());
+        } catch (\Throwable $e) {
+            Log::warning('Visit assigned notification failed', [
+                'visit_id'  => $visit->id,
+                'exception' => $e->getMessage(),
+            ]);
+        }
+
+        return $this->success($this->buildVisitDetailData($visit));
+    }
+
+
+    protected function resolveCurrentPlanForUser(User $rep)
+    {
+        // افتراض: جدول plans فيه user_id و start_date و end_date.
+        // لو عندك ميثود جاهزة بتجيب الخطة الحالية لمستخدم معين استخدمها بدل الكود ده.
+        $today = now()->toDateString();
+
+        return Plan::where('user_id', $rep->id)
+            ->whereDate('start_date', '<=', $today)
+            ->whereDate('end_date', '>=', $today)
+            ->first();
     }
 }
 

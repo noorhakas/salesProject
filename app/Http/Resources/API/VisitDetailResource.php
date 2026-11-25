@@ -50,6 +50,10 @@ class VisitDetailResource extends JsonResource
             'notes' => (string) $this->notes,
             'user_location_lat' => (string) $this->user_location_lat,
             'user_location_lng' => (string) $this->user_location_lng,
+             'created_by'       => $this->whenLoaded('creator', fn () => [
+                'id'   => $this->creator->id,
+                'name' => $this->creator->name,
+            ]),
         ];
     }
 

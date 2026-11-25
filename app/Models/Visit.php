@@ -12,7 +12,7 @@ class Visit extends Model implements HasNotificationData
 {
 	use SoftDeletes, ObservantTrait;
     protected $table = 'visits';
-	protected $fillable = ['plan_id','user_id','account_id','customer_id','type','is_urgent','status','visit_date','start_time','end_time','confirmed_by' ,'notes','user_location_lat','user_location_lng','actual_start_date','actual_end_date','combine_with'];
+	protected $fillable = ['plan_id','user_id','account_id','customer_id','type','is_urgent','status','visit_date','start_time','end_time','confirmed_by' ,'notes','user_location_lat','user_location_lng','actual_start_date','actual_end_date','combine_with','created_by'];
 
     protected $casts = [
         'is_urgent' =>  'boolean',
@@ -226,6 +226,12 @@ class Visit extends Model implements HasNotificationData
             'end_time'      => $this->end_time,
             'status'        => $this->status,
         ];
+    }
+
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
 }

@@ -45,8 +45,13 @@ class VisitsResource extends JsonResource
             'actual_visit_date' => $this->actual_start_date ? Carbon::parse($this->actual_start_date)->format('Y-m-d') : '',
             'actual_start_visit_time' => $this->actual_start_date ? Carbon::parse($this->actual_start_date)->format('H:i:s') : '',
             'actual_end_visit_time' => $this->actual_end_date ? Carbon::parse($this->actual_end_date)->format('H:i:s') : '',
+            'created_by'       => $this->whenLoaded('creator', fn () => [
+                'id'   => $this->creator->id,
+                'name' => $this->creator->name,
+            ]),
            
-        ];
+       
+            ];
     }
 
     public static function collection($resource)

@@ -25,6 +25,6 @@ interface VisitInterface
  
    public function showVisitForManager($id, array $subordinateIds);
 
-
+   public function createVisitForSubordinate($request, array $subordinateIds);
 	 
 }

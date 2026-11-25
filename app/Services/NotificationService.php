@@ -66,6 +66,30 @@ class NotificationService
                     'dateTime'   => $params['dateTime']   ?? '',
                 ],
             ],
+
+            'assigned' => [
+                'title_key' => 'new_assigned_visit',
+                'body_key'  => 'manager_assigned_visit',
+                'type'      => 'visit',
+                'is_urgent' => false,
+                'data' => [
+                    'vName'    => $params['vName']    ?? '',
+                    'account'  => $params['account']  ?? '',
+                    'dateTime' => $params['dateTime'] ?? '',
+                ],
+            ],
+
+            'assigned_urgent' => [
+                'title_key' => 'new_urgent_visit',
+                'body_key'  => 'manager_assigned_urgent_visit',
+                'type'      => 'visit',
+                'is_urgent' => true,
+                'data' => [
+                    'vName'    => $params['vName']    ?? '',
+                    'account'  => $params['account']  ?? '',
+                    'dateTime' => $params['dateTime'] ?? '',
+                ],
+            ],
         };
     }
 
@@ -144,6 +168,36 @@ class NotificationService
         $this->send([
             'tokens'        => getUserFcmTokens(),
             'notify_userId' => 0,
+            'model_type'    => Visit::class,
+            'model_id'      => $visit->id,
+            'tiDeviceType'  => 1,
+            'notify_type'   => 1,
+        ], $notify);
+    }
+
+    /**
+     * إشعار للمندوب لما المدير يضيفله زيارة (عادية أو عاجلة).
+     */
+    public function sendVisitAssignedByManager(Visit $visit, User $manager): void
+    {
+        $rep = $visit->user;
+
+        if (!$rep) {
+            return;
+        }
+
+        $notify = $this->getVisitNotificationData(
+            $visit->is_urgent ? 'assigned_urgent' : 'assigned',
+            [
+                'vName'    => $manager->name,
+                'account'  => $visit->account?->name ?? '',
+                'dateTime' => $visit->visit_date . ' ' . $visit->start_time,
+            ]
+        );
+
+        $this->send([
+            'tokens'        => $rep->DeviceToken,
+            'notify_userId' => $rep->id,
             'model_type'    => Visit::class,
             'model_id'      => $visit->id,
             'tiDeviceType'  => 1,

@@ -74,10 +74,11 @@ Route::group(['middleware' => ['auth:sanctum']], function(){
             Route::post('/reject', 'PlansController@reject');
     });
 
-    Route::prefix('/visits')->group(function () {
-         Route::get('/', 'VisitsController@index');
-         Route::get("/{id}", 'VisitsController@show');
-    });
+   Route::prefix('/visits')->name('manager.visits.')->group(function () {
+      Route::get('/', 'VisitsController@index')->name('index');
+      Route::get('/{id}', 'VisitsController@show')->name('show');
+      Route::post('/', 'VisitsController@store')->name('store');
+  });
 
       Route::get('attendances', [AttendanceController::class,'index']);
        Route::post('attendance',[AttendanceController::class,'storeAttendance'])->name('manager.attendance');
