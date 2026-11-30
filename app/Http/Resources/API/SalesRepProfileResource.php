@@ -25,41 +25,39 @@ class SalesRepProfileResource extends JsonResource
      */
     public function toArray($request)
     {
-      $attendance_status = app(AttendanceStatusService::class)->resolve($this->resource, today());
+        $attendance_status = app(AttendanceStatusService::class)->resolve($this->resource, today());
 
-       $base = [
+        $base = [
             'id' => $this->id,
             'user_name' => $this->user_name,
             'name' => $this->name,
             'email' => $this->email,
             'phone' => $this->phone ?? '',
             'whatsapp' => $this->whatsapp ?? '',
-			'status'=>$this->status,
-            'statusAsString'=>StatusEnum::toString($this->status),
-            'created_at'=>Carbon::parse($this->created_at)->toDayDateTimeString(),
+            'status' => $this->status,
+            'statusAsString' => StatusEnum::toString($this->status),
+            'created_at' => Carbon::parse($this->created_at)->toDayDateTimeString(),
             'branches' => BranchSimpleResource::collection($this->whenLoaded('branches')),
             'departments' => UserBranchDepartmentResource::collection($this->whenLoaded('branchDepartments')),
-            'position' => optional($this->userposition)->only(['id','ps_key','name']),
+            'position' => optional($this->userposition)->only(['id', 'ps_key', 'name']),
             'supervisor' => new UserShortDetailResource($this->whenLoaded('manager')),
-             'attendance_status'=>[
-                'value'=>$attendance_status['status']->value,
-                'label'=>$attendance_status['status']->label(),
-                'color'=>$attendance_status['status']->color(),
+            'recent_plan_id' => $this->recent_plan_id ?? null,
+            'attendance_status' => [
+                'value' => $attendance_status['status']->value,
+                'label' => $attendance_status['status']->label(),
+                'color' => $attendance_status['status']->color(),
             ],
-			
-
         ];
 
-	
-		return $base;
+        return $base;
     }
 
-	public static function collection($resource)
+    public static function collection($resource)
     {
         return tap(new GlobalCollection($resource, static::class), function ($collection) {
             if (property_exists(static::class, 'preserveKeys')) {
                 $collection->preserveKeys = (new static([]))->preserveKeys === true;
             }
         });
-   }
+    }
 }
