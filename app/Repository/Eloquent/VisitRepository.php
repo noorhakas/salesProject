@@ -1683,7 +1683,6 @@ class VisitRepository implements VisitInterface
     {
         $userId = (int) $request->sales_rep_id;
 
-        // المدير يضيف بس لمرؤوسينه
         if (!in_array($userId, array_map('intval', $subordinateIds), true)) {
             return $this->failure('unauthorized');
         }
@@ -1696,7 +1695,6 @@ class VisitRepository implements VisitInterface
 
         $visitDate = Carbon::parse($request->visit_date)->toDateString();
 
-        // الخطة الحالية بتاعة المندوب (مش المدير)
         $plan = $this->resolveCurrentPlanForUser($rep);
 
         if (!$plan) {
@@ -1705,7 +1703,6 @@ class VisitRepository implements VisitInterface
 
         $customerId = $this->resolveDoctorId($request->customer_id, 0);
 
-        // منع تكرار نفس الزيارة
         $exists = Visit::where('user_id', $rep->id)
             ->where('account_id', $request->account_id)
             ->where('customer_id', $customerId)
@@ -1749,7 +1746,6 @@ class VisitRepository implements VisitInterface
             return $this->failure('server_error');
         }
 
-        // الإشعار بعد الـ commit، وفشله ما يبوّظش إنشاء الزيارة
         try {
             $this->notifications->sendVisitAssignedByManager($visit, auth()->user());
         } catch (\Throwable $e) {
@@ -1765,8 +1761,7 @@ class VisitRepository implements VisitInterface
 
     protected function resolveCurrentPlanForUser(User $rep)
     {
-        // افتراض: جدول plans فيه user_id و start_date و end_date.
-        // لو عندك ميثود جاهزة بتجيب الخطة الحالية لمستخدم معين استخدمها بدل الكود ده.
+       
         $today = now()->toDateString();
 
         return Plan::where('user_id', $rep->id)
