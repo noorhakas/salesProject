@@ -5,7 +5,7 @@ namespace App\Http\Controllers\API\Panel\Manager;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Repository\Interfaces\VisitInterface;
-use App\Http\Requests\API\Manager\StoreManagerVisitRequest;
+use App\Http\Requests\API\StoreManagerVisitRequest;
 
 class VisitsController extends Controller
 {
