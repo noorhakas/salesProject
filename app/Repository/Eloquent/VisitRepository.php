@@ -1754,8 +1754,8 @@ class VisitRepository implements VisitInterface
                 'exception' => $e->getMessage(),
             ]);
         }
-
-        return $this->success($this->buildVisitDetailData($visit));
+//$this->buildVisitDetailData($visit)
+        return $this->success([]);
     }
 
 

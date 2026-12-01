@@ -37,7 +37,7 @@ class VisitsController extends Controller
         return $this->SendResponse($response);
     }
 //StoreManagerVisitRequest
-    public function store(Request $request)
+    public function store(StoreManagerVisitRequest $request)
     {
         $manager = $request->user();
         $subordinateIds = $manager->getAllSubordinateIds();
